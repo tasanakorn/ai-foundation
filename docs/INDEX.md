@@ -4,15 +4,11 @@ Work that is not finished, from all folders ([workflow.md](workflow.md) section 
 
 ## Waiting
 
-| ID                                                       | Title                         | Waiting on                    |
-| -------------------------------------------------------- | ----------------------------- | ----------------------------- |
-| [change-0017](changes/change-0017-docs-control-light.md) | Docs Control blueprint, light | `Audit trail:` `yes` or `no`? |
+None.
 
 ## Doing
 
-| ID                                                 | Title                                  |
-| -------------------------------------------------- | -------------------------------------- |
-| [task-0029](tasks/task-0029-docs-control-light.md) | Docs Control blueprint, light adoption |
+None.
 
 ## Open
 

@@ -1,9 +1,10 @@
 # change-0017: Docs Control blueprint, light adoption
 
-- Status: draft
+- Status: applied (on merge of its pull request)
 - Date: 2026-11-30
 - Agreed by: project owner 2026-11-30 (scope: light level)
-- Waiting on: `Audit trail: yes` or `no`? Suggest `no`: an agent already writes specs and starts tasks without a separate sign-off, and the owner still approves every push, PR and merge (CLAUDE.md). Use `yes` if the project must record who approved each scope, spec and result.
+- Agreed by: project owner 2026-11-30 (Audit trail: no)
+- Agreed by: agent claude 2026-11-30 (result: task-0029 check passed)
 - Related: [task-0029](../tasks/task-0029-docs-control-light.md); [docs/README.md](../README.md); [workflow.md](../workflow.md); [CLAUDE.md](../../CLAUDE.md) sections 3 and 4
 
 ## 1. What changes
