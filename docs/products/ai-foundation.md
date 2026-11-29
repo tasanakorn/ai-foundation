@@ -22,6 +22,7 @@ A lightweight LLM gateway. It is the shared base layer for AI chatbots and AI ag
 4. **API keys.** Simple keys that are easy to map to tenants, apps, and end users.
 5. **Built-in admin.** One local admin account (email + password, set in config), so the gateway works without any outside identity system and stays reachable when it is down. Admin API on localhost by default, switchable to public. Web UI in Vue/Nuxt.
    1. **Outside login (OIDC).** Admins can also sign in through any OIDC identity provider (for example Rauthy, Authentik, Keycloak or Google), which gives 2FA, passkeys and Google login without the gateway building them. All other admin accounts sign in this way, and only after an admin adds them; roles stay in the gateway. The local account's password can be turned off once OIDC works ([change-0013](../changes/change-0013-oidc-admin-login.md)).
+   2. **Catalog in the UI.** Admins add, change and remove providers, their accounts (keys typed in are stored encrypted) and models from the admin UI or API, with no restart and no shell on the host ([change-0016](../changes/change-0016-catalog-admin-writes.md)).
 6. **Extensible from outside.** New features live in separate services (any language) and talk to the core over NATS (events, hooks) or HTTP.
 7. **No big rewrites.** Start small, but put the seams (interfaces, contracts, schema) in place now.
 

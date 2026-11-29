@@ -9,7 +9,7 @@
 1. The **catalog** is providers, their accounts, models and their targets, prices and `passthrough`. Today it lives only in `aif.yaml` and loads once at startup (spec-0001 D4).
 2. This spec moves the catalog into PostgreSQL as the source of truth. Each node keeps an in-memory **snapshot** (the cache) and swaps it when the catalog changes, with no restart.
 3. The file stays for easy bootstrap: on the first start it seeds an empty catalog.
-4. The admin API and UI can manage the catalog later (section 8). This spec only makes that possible.
+4. The admin API and UI manage the catalog in database mode (section 8).
 5. This replaces D4 for the catalog. Infra settings stay in the file (section 2).
 
 ## 2. What moves, what stays
@@ -79,24 +79,52 @@ New setting `catalog.mode`:
 1. `/healthz` stays as it is. A node that serves an old revision is still healthy; the revision gauge shows the difference between nodes.
 2. Log lines on every reload: old and new revision, source (event, poll, file, SIGHUP), duration.
 
-## 8. Admin API (shape now, build later)
+## 8. Admin API
 
-1. Read, any role: `GET /admin/v1/catalog` (whole catalog and revision), `GET /admin/v1/providers`, `GET /admin/v1/models`.
-2. Write, admin role, database mode only: `POST`, `PATCH` and `DELETE` on `/admin/v1/providers/{name}`, `/admin/v1/providers/{name}/accounts/{account}` and `/admin/v1/models/{name}`.
-3. Every write sends the revision it was based on (`If-Match: <revision>`). A stale revision gets `412`, so two admins cannot overwrite each other.
-4. `POST /admin/v1/catalog/validate` checks a whole catalog without saving it (for the UI and CI).
-5. CLI: `aif catalog export` writes the database catalog as YAML (references stay references, encrypted keys are left out). `aif catalog import -file x.yaml` replaces it in one transaction (database mode). These give backup and GitOps-style apply in database mode too. Built with them: `aif catalog set-key -provider P [-account A]` (stores an encrypted key; the key is read from the terminal or stdin) and `aif catalog history`. Import keeps the encrypted key of an account that the file gives no key, so export then import loses nothing.
+1. Read, any role:
+   1. `GET /admin/v1/catalog`: the stored catalog and its revision (also in the `ETag` header), plus `mode`, `writable` (database mode) and `encrypted_keys` (`catalog.secret_keys` is set, so typed keys can be stored). Accounts show `key_ref`, `key_form` (`none`, `reference` or `encrypted`) and, for encrypted keys, `key_hint` (last 4 characters). `cooldown` is a Go duration string (`30s`).
+   2. `GET /admin/v1/catalog/changes?limit=N`: the change history, newest first (section 4.3).
+   3. `GET /admin/v1/providers` and `GET /admin/v1/models` stay as they were: what this node serves, with account state and credit.
+2. Write, admin role, database mode only (file mode: `409 catalog_managed_by_file`). Each write replaces one object (D46):
+
+   | Method and path                                        | Body                                                            |
+   | ------------------------------------------------------ | --------------------------------------------------------------- |
+   | `POST /admin/v1/providers`                             | Provider with `accounts` (at least one)                         |
+   | `PUT /admin/v1/providers/{name}`                       | Provider settings; optional `account_order` (all account names) |
+   | `DELETE /admin/v1/providers/{name}`                    | -                                                               |
+   | `POST /admin/v1/providers/{name}/accounts`             | Account (added last)                                            |
+   | `PUT /admin/v1/providers/{name}/accounts/{account}`    | Account                                                         |
+   | `DELETE /admin/v1/providers/{name}/accounts/{account}` | -                                                               |
+   | `POST /admin/v1/models`                                | Model with `targets`                                            |
+   | `PUT /admin/v1/models/{name}`                          | Model with `targets`                                            |
+   | `DELETE /admin/v1/models/{name}`                       | -                                                               |
+
+   1. Field names are the config file's (`base_url`, `openai_format`, `max_attempts`, ...). A field left out takes its default, as in the file; stored values have the defaults written in (D49).
+   2. The name comes from the path. A `name` in a `PUT` body must match it: there is no rename (delete and add again).
+   3. Account key: `key_ref` (`env:NAME`, `file:/path`, or `""` for no key) or `api_key` (a value, stored encrypted; needs `catalog.secret_keys`). Not both. On `PUT`, neither keeps the current key.
+   4. The whole catalog is validated (D39). A delete that leaves a model without its provider, or a provider without accounts, gets `400`.
+   5. The answer is the whole catalog as in 8.1.1 (`201` for `POST`, `200` otherwise), so a client never has to read it again.
+3. Every write sends the revision it was based on: `If-Match: <revision>` (quotes allowed). Missing: `428 revision_required` (D48). Stale: `412 stale_revision`. So two admins cannot overwrite each other.
+4. A write is built on the node that takes it, with its keys, before it commits. A key reference that does not resolve there (variable not set, file missing) gets `400` and nothing is written (D47).
+5. `POST /admin/v1/catalog/validate` checks a whole catalog in the config file format (YAML, or JSON with the same field names) without saving it, for the UI and CI. Key values are refused, as in import; keys are not resolved. Answer: `200 {"valid": true, "summary": ...}` or `400 invalid_catalog`.
+6. After a write the node publishes `catalog_changed` and reloads (section 5.3); the change row names the admin user ID or `master_key`.
+7. CLI: `aif catalog export` writes the database catalog as YAML (references stay references, encrypted keys are left out). `aif catalog import -file x.yaml` replaces it in one transaction (database mode). These give backup and GitOps-style apply in database mode too. Built with them: `aif catalog set-key -provider P [-account A]` (stores an encrypted key; the key is read from the terminal or stdin) and `aif catalog history`. Import keeps the encrypted key of an account that the file gives no key, so export then import loses nothing.
+8. Not in the API: `passthrough` (file or import), renames, and rollback to an older revision.
 
 ## 9. Decisions
 
-| ID  | Decision                                                                         | Why                                                               |
-| --- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| D34 | The catalog lives in PostgreSQL; the file seeds it (replaces D4 for the catalog) | Manage models in the UI or API later; no restart for changes      |
-| D35 | Two modes: `database` (default) and `file` (GitOps)                              | Teams that review changes in git keep that workflow               |
-| D36 | Immutable snapshot per node, swapped atomically                                  | No lock on the request path; a request never sees half a change   |
-| D37 | Change event on NATS plus a revision poll                                        | Fast in the normal case, correct when an event is lost            |
-| D38 | Keys as references or encrypted values; never returned                           | Kubernetes Secrets keep working; UI-entered keys are safe at rest |
-| D39 | Whole-catalog validation in one transaction; last good snapshot kept             | A bad edit can never take the gateway down                        |
+| ID  | Decision                                                                         | Why                                                                |
+| --- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| D34 | The catalog lives in PostgreSQL; the file seeds it (replaces D4 for the catalog) | Manage models in the UI or API later; no restart for changes       |
+| D35 | Two modes: `database` (default) and `file` (GitOps)                              | Teams that review changes in git keep that workflow                |
+| D36 | Immutable snapshot per node, swapped atomically                                  | No lock on the request path; a request never sees half a change    |
+| D37 | Change event on NATS plus a revision poll                                        | Fast in the normal case, correct when an event is lost             |
+| D38 | Keys as references or encrypted values; never returned                           | Kubernetes Secrets keep working; UI-entered keys are safe at rest  |
+| D39 | Whole-catalog validation in one transaction; last good snapshot kept             | A bad edit can never take the gateway down                         |
+| D46 | Admin writes replace one object (`PUT`); create is `POST` on the collection      | Forms send the whole object; no merge rules for maps and lists     |
+| D47 | A write must build, keys included, on the node that takes it                     | A stored catalog that no node can load would stop every reload     |
+| D48 | `If-Match` is required on every write                                            | A write never overwrites a change its sender has not seen          |
+| D49 | Stored values have their defaults written in, whatever the source                | One stored form for file, import and API; the UI shows real values |
 
 ## 10. Open questions
 
@@ -115,4 +143,4 @@ Build order: this spec first (tasks 0015-0019), then [spec-0004](spec-0004-provi
 4. Change event, revision poll, state carry-over, metrics.
 5. Key references (`env:`, `file:`) and encryption with key IDs.
 6. `aif catalog export | import`.
-7. Later: admin API writes and the UI pages (with `web/app/types/admin.ts`).
+7. Admin API writes and the UI pages (with `web/app/types/admin.ts`): [task-0027](../tasks/task-0027-catalog-admin-api.md), [task-0028](../tasks/task-0028-catalog-admin-ui.md).
