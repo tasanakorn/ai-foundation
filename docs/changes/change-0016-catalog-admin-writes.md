@@ -1,6 +1,6 @@
 # change-0016: Manage the catalog in the admin API and UI
 
-- Status: draft
+- Status: applied (on merge of its pull request)
 - Date: 2026-11-29
 - Related: [spec-0006](../specs/spec-0006-catalog-database-hot-reload.md) section 8, D46-D49; [task-0027](../tasks/task-0027-catalog-admin-api.md); [task-0028](../tasks/task-0028-catalog-admin-ui.md)
 

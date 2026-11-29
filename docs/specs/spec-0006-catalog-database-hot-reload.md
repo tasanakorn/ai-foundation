@@ -1,6 +1,6 @@
 # spec-0006: Catalog in the database, cached, with hot reload
 
-- Status: built (tasks 0015-0019); section 8 admin API writes and UI pages later
+- Status: built (tasks 0015-0019, 0027-0028)
 - Owner: project owner
 - Related: [spec-0001](spec-0001-gateway-core-architecture.md) D4, sections 8.1, 9; [spec-0004](spec-0004-provider-accounts-and-policy.md); [spec-0005](spec-0005-model-routing-targets.md)
 
@@ -82,7 +82,7 @@ New setting `catalog.mode`:
 ## 8. Admin API
 
 1. Read, any role:
-   1. `GET /admin/v1/catalog`: the stored catalog and its revision (also in the `ETag` header), plus `mode`, `writable` (database mode) and `encrypted_keys` (`catalog.secret_keys` is set, so typed keys can be stored). Accounts show `key_ref`, `key_form` (`none`, `reference` or `encrypted`) and, for encrypted keys, `key_hint` (last 4 characters). `cooldown` is a Go duration string (`30s`).
+   1. `GET /admin/v1/catalog`: the stored catalog and its revision (also in the `ETag` header), plus `mode`, `writable` (database mode) and `encrypted_keys` (`catalog.secret_keys` is set, so typed keys can be stored). Accounts show `key_ref`, `key_form` (`none`, `reference` or `encrypted`) and, for encrypted keys, `key_hint` (last 4 characters). `cooldown` is a Go duration string (`30s`). Headers are shown as stored, to every role: keep secrets in keys, not in headers.
    2. `GET /admin/v1/catalog/changes?limit=N`: the change history, newest first (section 4.3).
    3. `GET /admin/v1/providers` and `GET /admin/v1/models` stay as they were: what this node serves, with account state and credit.
 2. Write, admin role, database mode only (file mode: `409 catalog_managed_by_file`). Each write replaces one object (D46):

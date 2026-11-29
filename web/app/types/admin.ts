@@ -251,3 +251,120 @@ export interface UpdateUserInput {
   role?: Role
   disabled?: boolean
 }
+
+// ---- stored catalog (/admin/v1/catalog, spec-0006 section 8) ----
+
+export type ProviderType = 'openai' | 'openrouter' | 'anthropic'
+export type KeyForm = 'none' | 'reference' | 'encrypted'
+
+/** How an account is paid for (stored form). */
+export interface CreditConfig {
+  type: CreditType
+  usd?: number
+  cycle_day?: number
+  timezone?: string
+}
+
+/** A stored account. The key is never shown: only its form, its reference, or the last 4 characters. */
+export interface CatalogAccount {
+  name: string
+  key_form: KeyForm
+  /** env:NAME or file:/path; '' otherwise */
+  key_ref: string
+  key_hint?: string
+  weight?: number
+  base_url: string
+  headers: Record<string, string>
+  workspace_id: string
+  credit?: CreditConfig
+}
+
+export interface CatalogProvider {
+  name: string
+  type: ProviderType
+  base_url: string
+  headers: Record<string, string>
+  workspace_id: string
+  /** anthropic: compat or native */
+  openai_format: string
+  /** anthropic native: auto or off ('' = auto) */
+  prompt_cache: string
+  policy: AccountPolicy
+  sticky: StickyMode
+  /** 0 = all accounts */
+  max_attempts: number
+  /** Go duration, e.g. "30s" */
+  cooldown: string
+  accounts: CatalogAccount[]
+}
+
+export interface CatalogTarget {
+  provider: string
+  upstream: string
+  price?: Price
+  weight?: number
+  formats: ApiFormat[]
+}
+
+/** A stored model; also the body of POST /models and PUT /models/{name}. */
+export interface CatalogModel {
+  name: string
+  formats: ApiFormat[]
+  targets: CatalogTarget[]
+  policy: AccountPolicy
+  sticky: StickyMode
+  max_attempts: number
+}
+
+/** GET /catalog, and the answer of every catalog write. The revision is also the ETag. */
+export interface CatalogView {
+  revision: number
+  mode: 'database' | 'file'
+  /** database mode: the admin API may change it */
+  writable: boolean
+  /** catalog.secret_keys is set: typed keys can be stored (encrypted) */
+  encrypted_keys: boolean
+  passthrough: boolean
+  updated_at: string
+  updated_by: string
+  providers: CatalogProvider[]
+  models: CatalogModel[]
+}
+
+/** Account in a write. key_ref ('' = no key) or api_key (stored encrypted); neither on PUT keeps the key. */
+export interface AccountInput {
+  name: string
+  key_ref?: string
+  api_key?: string
+  weight?: number
+  base_url: string
+  headers: Record<string, string>
+  workspace_id: string
+  credit?: CreditConfig
+}
+
+/** Provider in a write. accounts only on POST; account_order only on PUT. */
+export interface ProviderInput {
+  name: string
+  type: ProviderType
+  base_url: string
+  headers: Record<string, string>
+  workspace_id: string
+  openai_format: string
+  prompt_cache: string
+  policy: AccountPolicy
+  sticky: StickyMode
+  max_attempts: number
+  cooldown: string
+  accounts?: AccountInput[]
+  account_order?: string[]
+}
+
+/** One committed revision (GET /catalog/changes). */
+export interface CatalogChange {
+  revision: number
+  created_at: string
+  /** admin user ID, "master_key", "cli", "import", "file" or "seed" */
+  actor: string
+  summary: string
+}
