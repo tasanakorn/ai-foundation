@@ -18,3 +18,4 @@
 | [change-0014](change-0014-oidc-only-sign-in.md)                | OIDC-only sign-in, auto redirect     | applied | 2026-11-27 |
 | [change-0015](change-0015-anthropic-native-adapter.md)         | Native Anthropic adapter             | applied | 2026-11-28 |
 | [change-0016](change-0016-catalog-admin-writes.md)             | Catalog in the admin API and UI      | applied | 2026-11-29 |
+| [change-0017](change-0017-docs-control-light.md)               | Docs Control blueprint, light        | draft   | 2026-11-30 |

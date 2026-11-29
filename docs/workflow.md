@@ -31,15 +31,17 @@ change (draft) -> product + spec -> tasks -> code -> change (applied)
 ## 3. Links
 
 1. The change document links its spec and tasks. Each task links its spec and its change.
-2. Update the folder's `INDEX.md` whenever a document is added or its status changes.
+2. Update the folder's `INDEX.md`, and [INDEX.md](INDEX.md) for work that is not finished, whenever a document is added or its status changes (section 6.3).
 
 ## 4. Statuses
 
 | Kind   | Statuses                                                       |
 | ------ | -------------------------------------------------------------- |
-| change | `draft` -> `applied` (or `reverted`)                           |
+| change | `draft` -> `applied` (or `reverted`, `dropped`)                |
 | spec   | `draft` -> `review` -> `accepted` -> `built` (or `superseded`) |
 | task   | `todo` -> `doing` -> `done` (or `dropped`)                     |
+
+1. A change is `dropped` when it is given up before it applies. Never delete a numbered doc ([README.md](README.md) section 2.3).
 
 ## 5. Branches and releases
 
@@ -58,3 +60,21 @@ change (draft) -> product + spec -> tasks -> code -> change (applied)
 5. GitHub rules (the repository is public, so rulesets are free):
    1. `main`: changes only through a PR, linear history, no force push, no deletion. The CI jobs `gateway`, `web`, `deploy` and `docs` (`.github/workflows/ci.yaml`) must pass.
    2. Tags `v*`: no update, no deletion.
+
+## 6. Decisions and open work
+
+1. Decisions
+   1. Three steps are decisions: the scope of a change, the spec before its tasks start, and that the result is accepted.
+   2. Who may make them depends on the `Audit trail:` line in [README.md](README.md). With `no`, an agent may make them too. With `yes`, a person makes them, and the one who did the work does not accept it.
+   3. Write each decision as one line in the change or spec, under its status line: `- Agreed by: <who> <date> (<what>)`, for example `- Agreed by: project owner 2026-11-30 (spec)`.
+   4. Write decisions in the doc, not only in chat.
+2. Waiting
+   1. When a doc needs a decision or an outside answer, add a `- Waiting on:` line under its status line: the question, the suggested answer and why.
+   2. Go on with other ready work meanwhile. Remove the line when the answer is in the doc.
+3. Open work: [INDEX.md](INDEX.md)
+   1. It lists every doc that is not finished, in three groups, in this order:
+      1. `Waiting`: any such doc with a `Waiting on:` line, and what it waits on.
+      2. `Doing`: change `draft`, spec `draft` or `review`, task `doing`.
+      3. `Open`: task `todo`, backlog `open`.
+   2. Finished docs (change `applied`, `reverted`, `dropped`; spec `accepted`, `built`, `superseded`; task `done`, `dropped`; backlog `accepted`, `rejected`) stay only in their folder index.
+   3. The status line in each doc is the truth; the indexes are views of it. When they disagree, fix the index, never the doc. `scripts/check_docs.py` checks this.
