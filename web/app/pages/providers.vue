@@ -1,18 +1,87 @@
 <script setup lang="ts">
-import type { TableColumn } from '@nuxt/ui'
-import type { AccountState, CreditEntry, CreditEntryInput, CreditState, ListResponse, ProvidersResponse } from '~/types/admin'
+import type { DropdownMenuItem, TableColumn } from '@nuxt/ui'
+import type { AccountState, CatalogAccount, CatalogProvider, CreditEntry, CreditEntryInput, CreditState, ListResponse, ProvidersResponse } from '~/types/admin'
 
 const api = useAdminApi()
 const toast = useToast()
 const { canWrite } = useSession()
 const { data, status, refresh } = await useAsyncData('providers', () => api<ProvidersResponse>('/providers'))
+const { catalog, editable, load, write } = useCatalog()
+await useAsyncData('catalog', () => load().then(() => true))
+// A write answers with the new catalog and this node already serves it: show it.
+watch(() => catalog.value?.revision, () => refresh())
+
+// ---- catalog edits (spec-0006 section 8) ----
+
+const stored = (name: string) => catalog.value?.providers.find(p => p.name === name) ?? null
+const providerOpen = ref(false)
+const providerEditing = ref<CatalogProvider | null>(null)
+const accountOpen = ref(false)
+const accountProvider = ref<CatalogProvider | null>(null)
+const accountEditing = ref<CatalogAccount | null>(null)
+const deleting = ref<{ provider: string, account?: string } | null>(null)
+const deleteOpen = computed({ get: () => deleting.value !== null, set: (v) => { if (!v) deleting.value = null } })
+
+function openProvider(name: string | null) {
+  providerEditing.value = name ? stored(name) : null
+  providerOpen.value = true
+}
+
+function openAccount(provider: string, account: string | null) {
+  const p = stored(provider)
+  accountProvider.value = p
+  accountEditing.value = account ? p?.accounts.find(a => a.name === account) ?? null : null
+  accountOpen.value = true
+}
+
+async function moveAccount(provider: string, account: string, by: number) {
+  const p = stored(provider)
+  if (!p) return
+  const order = p.accounts.map(a => a.name)
+  const i = order.indexOf(account)
+  const j = i + by
+  if (i < 0 || j < 0 || j >= order.length) return
+  ;[order[i], order[j]] = [order[j]!, order[i]!]
+  await write('PUT', `/providers/${encodeURIComponent(provider)}`, { ...providerInput(providerFormFrom(p)), account_order: order }, `Moved ${provider}/${account}`)
+}
+
+function accountActions(provider: string, account: string): DropdownMenuItem[][] {
+  const names = stored(provider)?.accounts.map(a => a.name) ?? []
+  const i = names.indexOf(account)
+  return [
+    [
+      { label: 'Edit', icon: 'i-lucide-pencil', onSelect: () => openAccount(provider, account) },
+      { label: 'Move up', icon: 'i-lucide-arrow-up', disabled: i <= 0, onSelect: () => moveAccount(provider, account, -1) },
+      { label: 'Move down', icon: 'i-lucide-arrow-down', disabled: i < 0 || i >= names.length - 1, onSelect: () => moveAccount(provider, account, 1) },
+    ],
+    [{ label: 'Delete', icon: 'i-lucide-trash-2', color: 'error' as const, disabled: names.length <= 1, onSelect: () => { deleting.value = { provider, account } } }],
+  ]
+}
+
+async function remove() {
+  const d = deleting.value
+  deleting.value = null
+  if (!d) return
+  const p = encodeURIComponent(d.provider)
+  if (d.account) await write('DELETE', `/providers/${p}/accounts/${encodeURIComponent(d.account)}`, null, `Deleted account ${d.provider}/${d.account}`)
+  else await write('DELETE', `/providers/${p}`, null, `Deleted provider ${d.provider}`)
+}
+
+function keyText(provider: string, account: string) {
+  const a = stored(provider)?.accounts.find(x => x.name === account)
+  if (!a) return ''
+  if (a.key_form === 'encrypted') return a.key_hint ? `encrypted, ...${a.key_hint}` : 'encrypted'
+  return a.key_form === 'reference' ? a.key_ref : 'no key'
+}
 
 const columns: TableColumn<AccountState>[] = [
   { accessorKey: 'name', header: 'Account' },
+  { id: 'key', header: 'Key' },
   { accessorKey: 'weight', header: 'Weight' },
   { accessorKey: 'state', header: 'State' },
   { accessorKey: 'credit', header: 'Credit' },
   { accessorKey: 'last_error', header: 'Last error' },
+  { id: 'actions', header: '' },
 ]
 
 function policyText(p: { policy: string, sticky: string, max_attempts: number, cooldown: string }) {
@@ -116,6 +185,7 @@ async function addEntry() {
         </template>
         <template #right>
           <UButton icon="i-lucide-refresh-cw" color="neutral" variant="ghost" :loading="status === 'pending'" @click="refresh()" />
+          <UButton v-if="editable" icon="i-lucide-plus" label="Add provider" @click="openProvider(null)" />
         </template>
       </UDashboardNavbar>
     </template>
@@ -129,17 +199,38 @@ async function addEntry() {
         description="An account rests after a rate limit, outage, bad key or no credits, and the next account takes its requests on every node. Credit spend is the cost the gateway metered, so it can differ a little from the provider's bill."
       />
 
+      <UAlert
+        v-if="catalog?.mode === 'file'"
+        icon="i-lucide-file-lock"
+        color="warning"
+        variant="subtle"
+        title="The catalog is managed by the config file (catalog.mode: file). Change the file to change providers and accounts."
+      />
+
       <UCard v-for="p in data?.data ?? []" :key="p.name">
         <template #header>
           <div class="flex flex-wrap items-center gap-2">
             <code class="font-semibold">{{ p.name }}</code>
             <UBadge :label="p.type" color="neutral" variant="outline" />
             <span class="text-sm text-muted">{{ policyText(p) }}</span>
+            <div v-if="editable" class="ms-auto flex gap-1">
+              <UButton icon="i-lucide-plus" label="Account" size="xs" color="neutral" variant="outline" @click="openAccount(p.name, null)" />
+              <UButton icon="i-lucide-pencil" label="Edit" size="xs" color="neutral" variant="outline" @click="openProvider(p.name)" />
+              <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" aria-label="Delete provider" @click="deleting = { provider: p.name }" />
+            </div>
           </div>
         </template>
         <UTable :data="p.accounts" :columns="columns">
           <template #name-cell="{ row }">
             <code>{{ row.original.name }}</code>
+          </template>
+          <template #key-cell="{ row }">
+            <code class="text-sm text-muted">{{ keyText(p.name, row.original.name) }}</code>
+          </template>
+          <template #actions-cell="{ row }">
+            <UDropdownMenu v-if="editable" :items="accountActions(p.name, row.original.name)" :content="{ align: 'end' }">
+              <UButton icon="i-lucide-ellipsis" color="neutral" variant="ghost" size="sm" aria-label="Account actions" />
+            </UDropdownMenu>
           </template>
           <template #weight-cell="{ row }">
             <span v-if="p.policy === 'round_robin'" class="tabular-nums">{{ row.original.weight }}</span>
@@ -181,6 +272,23 @@ async function addEntry() {
       </UCard>
     </template>
   </UDashboardPanel>
+
+  <ProviderModal v-model:open="providerOpen" :provider="providerEditing" />
+  <AccountModal v-model:open="accountOpen" :provider="accountProvider" :account="accountEditing" />
+  <UModal
+    v-model:open="deleteOpen"
+    :title="deleting?.account ? 'Delete account?' : 'Delete provider?'"
+    :description="deleting?.account
+      ? `${deleting.provider}/${deleting.account} takes no more requests. Its prepaid ledger stays in the database.`
+      : `${deleting?.provider} and all its accounts are removed. A provider that a model still uses cannot be deleted: change or delete those models first.`"
+  >
+    <template #footer>
+      <div class="flex w-full justify-end gap-2">
+        <UButton label="Cancel" color="neutral" variant="outline" @click="deleting = null" />
+        <UButton label="Delete" color="error" @click="remove" />
+      </div>
+    </template>
+  </UModal>
 
   <UModal
     v-model:open="ledgerOpen"

@@ -34,6 +34,7 @@ type Handler struct {
 	oidcTTL      time.Duration
 	st           store.Store
 	routes       router.Source
+	catalogs     *catalog.Manager // nil: no catalog endpoints (tests that build the handler alone)
 	public       http.Handler
 	masterKey    string
 	cookieSecure string
@@ -50,9 +51,10 @@ type Options struct {
 	OIDCTTL      time.Duration // session lifetime after an OIDC sign-in
 	Store        store.Store
 	Router       router.Source
-	Public       http.Handler // the /v1 handler, for the playground
-	MasterKey    string       // optional; "" turns bearer master-key access off
-	CookieSecure string       // auto, always, never
+	Catalog      *catalog.Manager // catalog reads and writes (spec-0006 section 8)
+	Public       http.Handler     // the /v1 handler, for the playground
+	MasterKey    string           // optional; "" turns bearer master-key access off
+	CookieSecure string           // auto, always, never
 	UIDir        string
 	ClientIP     *clientip.Resolver // client IP behind trusted proxies; nil = TCP peer
 	NodeID       string             // shown with per-node state (GET /admin/v1/providers)
@@ -60,7 +62,7 @@ type Options struct {
 }
 
 func New(o Options) *Handler {
-	return &Handler{keys: o.Keys, auth: o.Auth, oidc: o.OIDC, oidcTTL: o.OIDCTTL, st: o.Store, routes: o.Router, public: o.Public, masterKey: o.MasterKey,
+	return &Handler{keys: o.Keys, auth: o.Auth, oidc: o.OIDC, oidcTTL: o.OIDCTTL, st: o.Store, routes: o.Router, catalogs: o.Catalog, public: o.Public, masterKey: o.MasterKey,
 		cookieSecure: o.CookieSecure, uiDir: o.UIDir, clientIP: o.ClientIP, nodeID: o.NodeID, log: o.Log}
 }
 
@@ -108,6 +110,7 @@ func (h *Handler) Routes() http.Handler {
 	api("POST /admin/v1/credit-entries", h.addCreditEntry)
 	api("GET /admin/v1/usage", h.listUsage)
 	api("GET /admin/v1/usage/summary", h.summarizeUsage)
+	h.catalogRoutes(api, self)
 	if h.uiDir != "" {
 		mux.Handle("GET /", spa(h.uiDir))
 	}

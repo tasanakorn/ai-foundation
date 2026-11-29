@@ -6,6 +6,11 @@ There is no prebuilt image or binary: build from the tag (README section 6).
 
 ## [Unreleased]
 
+### Added
+
+1. Catalog management in the admin API (change-0016, spec-0006 section 8): `GET /admin/v1/catalog` and `/catalog/changes`, `POST /catalog/validate`, and `POST`, `PUT`, `DELETE` for providers, accounts and models. Writes need `If-Match: <revision>` (`428` without, `412` when stale), only work in `catalog.mode: database` (`409` in file mode), and are built with their keys before they commit. A typed key is stored encrypted (needs `catalog.secret_keys`) and never returned.
+2. Admin UI: add, edit and delete providers, accounts (key as a reference or typed in) and models with their targets, and see the catalog history. Read-only for viewers and in file mode.
+
 ## [0.7.0] - 2026-11-28
 
 Native Anthropic adapter for OpenAI-format clients (change-0015). Upgrade notes: migration v10 runs at startup and only adds a column; going back needs the manual SQL in change-0015 section 5. `compat` providers work as before.

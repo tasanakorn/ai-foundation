@@ -167,6 +167,49 @@ func (m *Manager) Committed(ctx context.Context, rev int64) error {
 	return m.Reload(ctx, "local")
 }
 
+// ErrFileMode refuses admin API writes when the file is the source of truth: the next
+// file sync would undo them (spec-0006 section 3).
+var ErrFileMode = errors.New("catalog.mode is file: the catalog is managed by the file; change the file instead")
+
+// Mode is the catalog mode (config.CatalogDatabase or config.CatalogFile).
+func (m *Manager) Mode() string { return m.mode }
+
+// Keyring seals typed keys; it may be empty (no catalog.secret_keys).
+func (m *Manager) Keyring() *Keyring { return m.env.Keyring }
+
+// Write changes the database catalog for the admin API (spec-0006 section 8). change
+// edits the current catalog; the result gets its defaults (D49) and must build on this
+// node, keys included (D47), before it commits with the revision check (D48). Then the
+// other nodes are told and this node reloads.
+func (m *Manager) Write(ctx context.Context, ifRevision int64, actor, summary string, change func(*store.Catalog) error) (*store.Catalog, error) {
+	if m.mode == config.CatalogFile {
+		return nil, ErrFileMode
+	}
+	c, err := m.st.UpdateCatalog(ctx, ifRevision, actor, summary, func(c *store.Catalog) error {
+		if err := change(c); err != nil {
+			return err
+		}
+		Normalize(c)
+		// No observer, log or state sync: this snapshot is only a check and is never served.
+		if _, err := Build(c, Env{Client: m.env.Client, Keyring: m.env.Keyring}); err != nil {
+			var ie *InvalidError
+			if errors.As(err, &ie) {
+				return err
+			}
+			return &InvalidError{err} // a key that does not resolve here
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	m.log.Info("catalog changed through the admin API", "revision", c.Revision, "actor", actor, "change", summary)
+	if err := m.Committed(ctx, c.Revision); err != nil {
+		m.log.Warn("catalog written but not reloaded on this node; it retries at the next poll", "revision", c.Revision, "err", err)
+	}
+	return c, nil
+}
+
 // Changed handles a catalog_changed event (or a reconnect, rev 0). It never blocks:
 // Run does the reload.
 func (m *Manager) Changed(rev int64, source string) {
