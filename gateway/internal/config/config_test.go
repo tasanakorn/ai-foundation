@@ -438,3 +438,17 @@ func TestCreditCycle(t *testing.T) {
 		}
 	}
 }
+
+// ParseCatalogNoEnv never reads this process's environment, and still turns
+// api_key: ${NAME} into a reference.
+func TestParseCatalogNoEnv(t *testing.T) {
+	t.Setenv("AIF_TEST_NOENV", "value-from-env")
+	cf, err := ParseCatalogNoEnv([]byte("providers:\n  - { name: p, base_url: \"${AIF_TEST_NOENV}\", api_key: ${AIF_TEST_NOENV} }\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := cf.Providers[0]
+	if p.BaseURL != "$AIF_TEST_NOENV" || p.Accounts[0].KeyRef != "env:AIF_TEST_NOENV" {
+		t.Fatalf("got base_url %q, key_ref %q", p.BaseURL, p.Accounts[0].KeyRef)
+	}
+}

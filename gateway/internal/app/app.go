@@ -165,7 +165,7 @@ func New(ctx context.Context, cfg *config.Config, st store.Store, nb *bus.Bus, l
 			return nil, err
 		}
 		a.OIDC = auth.NewOIDC(ctx, a.Auth, st, cfg.Admin, &http.Client{Timeout: 15 * time.Second}, log)
-		a.Admin = admin.New(admin.Options{Keys: a.Keys, Auth: a.Auth, OIDC: a.OIDC, OIDCTTL: cfg.Admin.OIDC.SessionTTL, Store: st, Router: a.Catalog, Public: a.Public,
+		a.Admin = admin.New(admin.Options{Keys: a.Keys, Auth: a.Auth, OIDC: a.OIDC, OIDCTTL: cfg.Admin.OIDC.SessionTTL, Store: st, Router: a.Catalog, Catalog: cm, Public: a.Public,
 			MasterKey: cfg.Admin.MasterKey, CookieSecure: cfg.Admin.CookieSecure, UIDir: cfg.Admin.UIDir,
 			ClientIP: ips, NodeID: nb.NodeID, Log: log}).Routes()
 	}

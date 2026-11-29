@@ -506,8 +506,20 @@ type CatalogOnly struct {
 // ParseCatalog reads a catalog file: ${VAR} expansion, key references, defaults and
 // the catalog checks. Other sections are ignored.
 func ParseCatalog(raw []byte) (*CatalogOnly, error) {
+	return parseCatalog(raw, os.LookupEnv)
+}
+
+// ParseCatalogNoEnv is ParseCatalog without this process's environment: ${NAME} reads
+// as $NAME (no braces, so YAML flow maps still parse), and api_key: ${NAME} becomes env:NAME. For checking a catalog sent by
+// someone else (POST /admin/v1/catalog/validate), so no variable value can show up in
+// an error message.
+func ParseCatalogNoEnv(raw []byte) (*CatalogOnly, error) {
+	return parseCatalog(raw, func(name string) (string, bool) { return "$" + name, true })
+}
+
+func parseCatalog(raw []byte, lookup func(string) (string, bool)) (*CatalogOnly, error) {
 	var cf CatalogOnly
-	expanded, fromEnv := expandEnv(string(raw))
+	expanded, fromEnv := expandEnvWith(string(raw), lookup)
 	if err := yaml.Unmarshal([]byte(expanded), &cf); err != nil {
 		return nil, fmt.Errorf("parse catalog: %w", err)
 	}
@@ -551,11 +563,13 @@ func ExpandEnv(s string) string {
 
 // expandEnv also returns, for each value taken from the environment, the variable it
 // came from. A default (${VAR:-x}) is not from the environment.
-func expandEnv(s string) (string, map[string]string) {
+func expandEnv(s string) (string, map[string]string) { return expandEnvWith(s, os.LookupEnv) }
+
+func expandEnvWith(s string, lookup func(string) (string, bool)) (string, map[string]string) {
 	fromEnv := map[string]string{}
 	out := envPattern.ReplaceAllStringFunc(s, func(m string) string {
 		parts := envPattern.FindStringSubmatch(m)
-		if v, ok := os.LookupEnv(parts[1]); ok && v != "" {
+		if v, ok := lookup(parts[1]); ok && v != "" {
 			if _, seen := fromEnv[v]; !seen {
 				fromEnv[v] = parts[1]
 			}

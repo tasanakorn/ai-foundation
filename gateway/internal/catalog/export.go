@@ -182,6 +182,16 @@ func ParseImport(raw []byte) (*store.Catalog, error) {
 	return FromCatalogFile(cf)
 }
 
+// ParseCheck is ParseImport without this process's environment (config.ParseCatalogNoEnv),
+// for checking a catalog that someone sent (POST /admin/v1/catalog/validate).
+func ParseCheck(raw []byte) (*store.Catalog, error) {
+	cf, err := config.ParseCatalogNoEnv(raw)
+	if err != nil {
+		return nil, &InvalidError{err}
+	}
+	return FromCatalogFile(cf)
+}
+
 // KeepEncryptedKeys copies encrypted keys from cur into next for accounts (same
 // provider and account name) that next gives no key, so export then import keeps
 // them. It returns the accounts (provider/account) whose key it kept.
