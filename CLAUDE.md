@@ -28,19 +28,22 @@ Guidance for Claude Code in this repository.
    1. `<kind>` is the singular kind from the table above. Backlog items use `backlog`.
    2. `<nnnn>` is a 4-digit, zero-padded number (`0001`, `0042`).
       1. Numbering is per kind: `spec-0001` and `task-0001` can both exist.
-      2. Take the next number after the highest one in that folder. Never reuse a number, even after a delete.
+      2. Take the next number after the highest one in that folder. Never reuse a number.
+      3. Never delete a numbered doc. Give it its end status (`docs/README.md` section 2.3).
    3. `<slug>` is lowercase kebab-case: `a-z`, `0-9`, `-` only. Keep it short (2–6 words).
    4. `<ext>` is usually `md`. Use another extension only when the content needs it (`yaml`, `json`, `svg`).
 2. All other files (including everything in `docs/products/`) use `<slug>.<ext>`.
 3. Reserved names in every folder:
    1. `README.md` — explains what the folder is for and its rules.
    2. `INDEX.md` — optional listing of the folder's files. Add it when a listing helps.
+   3. `GUIDELINE.md` — a folder's longer rules, split out of its `README.md`. At most one per folder.
 
 ## 4. Working rules
 
-1. When you create, rename, or change the status of a numbered doc, update that folder's `INDEX.md` in the same change.
-2. Link related docs with relative paths (for example `../specs/spec-0003-auth-flow.md`).
-3. When a backlog item becomes real work, keep the backlog file and link it from the new spec or task. Do not renumber it.
+1. When you create, rename, or change the status of a numbered doc, update that folder's `INDEX.md` and `docs/INDEX.md` (open work) in the same change.
+2. Write decisions (`Agreed by:`) and open questions (`Waiting on:`) in the doc, as `docs/workflow.md` section 6 says.
+3. Link related docs with relative paths (for example `../specs/spec-0003-auth-flow.md`).
+4. When a backlog item becomes real work, keep the backlog file and link it from the new spec or task. Do not renumber it.
 
 ## 5. Code layout (monorepo)
 

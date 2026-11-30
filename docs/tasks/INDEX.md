@@ -30,3 +30,4 @@
 | [task-0026](task-0026-oidc-only-sign-in.md)          | OIDC-only sign-in, auto redirect          | done   | 2026-11-27 |
 | [task-0027](task-0027-catalog-admin-api.md)          | Catalog writes in the admin API           | done   | 2026-11-29 |
 | [task-0028](task-0028-catalog-admin-ui.md)           | Catalog pages in the admin UI             | done   | 2026-11-29 |
+| [task-0029](task-0029-docs-control-light.md)         | Docs Control blueprint, light adoption    | done   | 2026-11-30 |
