@@ -2,9 +2,7 @@
 
 All project documentation. Each folder has its own `README.md` with its rules.
 
-Audit trail: no
-
-An agent may make the three decisions of [workflow.md](workflow.md) section 6 (scope, spec, accepted result) and records each one with `Agreed by:`. Push, PR and merge still need the owner's approval (`CLAUDE.md`).
+The audit trail is basic: there is no `Audit trail: extended` line here. An agent may make the three decisions of [workflow.md](workflow.md) section 6 (scope, spec, accepted result) and records each one with `Agreed by:`. Push, PR and merge still need the owner's approval (`CLAUDE.md`).
 
 ## 1. Folders
 
@@ -31,7 +29,9 @@ An agent may make the three decisions of [workflow.md](workflow.md) section 6 (s
 5. Reserved names:
    1. `README.md` — explains a folder.
    2. `INDEX.md` — optional listing of a folder's files.
-6. A numbered folder holds only its numbered files, `README.md`, `INDEX.md`, and guidelines linked from its `README.md`.
+   3. `GUIDELINE.md` — a folder's longer rules, split out of its `README.md` when they pass about one screen. At most one per folder; link it from the README.
+   4. Uppercase marks these standard files. Every other file is lowercase.
+6. A numbered folder holds only its numbered files, `README.md`, `INDEX.md` and `GUIDELINE.md`.
 
 ## 3. Examples
 

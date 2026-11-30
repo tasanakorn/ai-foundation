@@ -14,7 +14,7 @@ One record per change: what changes, why, the impact, and how to roll back. Writ
 # change-<nnnn>: <Title>
 
 - Status: draft | applied | reverted | dropped
-- Agreed by: <who> <date> (<scope | result>)
+- Agreed by: <name, not a role> <date> (<scope | result>)
 - Waiting on: <question, suggested answer, why; only while waiting>
 - Date: YYYY-MM-DD
 - Related: <links to specs / tasks>

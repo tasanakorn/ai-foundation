@@ -65,8 +65,8 @@ change (draft) -> product + spec -> tasks -> code -> change (applied)
 
 1. Decisions
    1. Three steps are decisions: the scope of a change, the spec before its tasks start, and that the result is accepted.
-   2. Who may make them depends on the `Audit trail:` line in [README.md](README.md). With `no`, an agent may make them too. With `yes`, a person makes them, and the one who did the work does not accept it.
-   3. Write each decision as one line in the change or spec, under its status line: `- Agreed by: <who> <date> (<what>)`, for example `- Agreed by: project owner 2026-11-30 (spec)`.
+   2. Who may make them depends on the audit trail mode in [README.md](README.md). Basic (the default, no line): an agent may make them too. Extended (an `Audit trail: extended` line): a named person makes them, and the one who did the work does not accept it.
+   3. Write each decision as one line in the change or spec, under its status line: `- Agreed by: <who> <date> (<what>)`. `<who>` is a name, not a role, so it is clear who agreed: `- Agreed by: Ace 2026-11-30 (spec)`, `- Agreed by: agent claude 2026-11-30 (result)`.
    4. Write decisions in the doc, not only in chat.
 2. Waiting
    1. When a doc needs a decision or an outside answer, add a `- Waiting on:` line under its status line: the question, the suggested answer and why.

@@ -36,6 +36,7 @@ Guidance for Claude Code in this repository.
 3. Reserved names in every folder:
    1. `README.md` — explains what the folder is for and its rules.
    2. `INDEX.md` — optional listing of the folder's files. Add it when a listing helps.
+   3. `GUIDELINE.md` — a folder's longer rules, split out of its `README.md`. At most one per folder.
 
 ## 4. Working rules
 

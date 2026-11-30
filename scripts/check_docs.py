@@ -18,7 +18,7 @@ ROW = re.compile(r"^\|\s*\[([a-z]+-\d{4})\]\(([^)]+)\)\s*\|[^|]*\|\s*([a-z]+)\s*
 STATUS = re.compile(r"^- Status:\s*([a-z]+)", re.M)
 WAITING = re.compile(r"^- Waiting on:", re.M)
 SLUG = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*\.[a-z]+")
-RESERVED = {"README.md", "INDEX.md"}
+RESERVED = {"README.md", "INDEX.md", "GUIDELINE.md"}
 # docs/INDEX.md groups (docs/workflow.md section 6.3); a status not listed here is finished.
 GROUP = {
     "change": {"draft": "Doing"},
@@ -38,16 +38,13 @@ LINK = re.compile(r"\]\(([^)\s]+)\)")
 def check_index(folder: str, kind: str) -> list[str]:
     d = DOCS / folder
     errors = []
-    readme = (d / "README.md").read_text() if (d / "README.md").exists() else ""
-    guides = set(LINK.findall(readme))
     numbers: dict[str, list[str]] = {}
     for f in sorted(p for p in d.iterdir() if p.is_file()):
         name = f.name
         if name in RESERVED:
             continue
         if not name.startswith(f"{kind}-"):
-            if not (SLUG.fullmatch(name) and name in guides):
-                errors.append(f"{folder}/{name}: not a {kind} doc, README.md, INDEX.md or a guideline linked from README.md")
+            errors.append(f"{folder}/{name}: not a {kind} doc, README.md, INDEX.md or GUIDELINE.md")
             continue
         if not re.fullmatch(rf"{kind}-\d{{4}}-[a-z0-9]+(-[a-z0-9]+)*\.[a-z]+", name):
             errors.append(f"{folder}/{name}: name does not match {kind}-<nnnn>-<slug>.<ext>")

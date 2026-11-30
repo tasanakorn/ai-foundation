@@ -14,7 +14,7 @@ Technical and functional specs: the problem, the design, and the decisions.
 # spec-<nnnn>: <Title>
 
 - Status: draft | review | accepted | built | superseded
-- Agreed by: <who> <date> (spec)
+- Agreed by: <name, not a role> <date> (spec)
 - Waiting on: <question, suggested answer, why; only while waiting>
 - Owner: <name>
 - Related: <links to backlog items / tasks>
